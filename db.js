@@ -110,7 +110,7 @@ if (process.env.DATABASE_URL) {
         `);
         await pool.query(`
             UPDATE orders
-            SET reservation_expires_at = CURRENT_TIMESTAMP + INTERVAL '15 minutes'
+            SET reservation_expires_at = CURRENT_TIMESTAMP + INTERVAL '24 hours'
             WHERE order_status = 'awaiting_payment'
               AND payment_status = 'pending'
               AND reservation_expires_at IS NULL
@@ -337,7 +337,7 @@ if (process.env.DATABASE_URL) {
         `);
         sqliteDatabase.run(`
             UPDATE orders
-            SET reservation_expires_at = datetime('now', '+15 minutes')
+            SET reservation_expires_at = datetime('now', '+24 hours')
             WHERE order_status = 'awaiting_payment'
               AND payment_status = 'pending'
               AND reservation_expires_at IS NULL

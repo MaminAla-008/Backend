@@ -917,7 +917,7 @@ router.post("/orders", requireUser, async (req, res) => {
                 JSON.stringify(orderItems),
                 normalizedPaymentMethod,
                 normalizedTransactionReference,
-                new Date(Date.now() + 15 * 60 * 1000).toISOString()
+                new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
             ]
         );
         const order = orderResult.rows[0];
