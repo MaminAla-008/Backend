@@ -702,7 +702,7 @@ router.delete("/users/:id", requireAdmin, async (req, res) => {
 
 router.post("/admin/catalog/sync", requireAdmin, async (req, res) => {
     const catalog = req.body?.products;
-    if (!Array.isArray(catalog) || catalog.length === 0 || catalog.length > 500) {
+    if (!Array.isArray(catalog) || catalog.length === 0 || catalog.length > 5000) {
         return res.status(400).json({ message: "Catalogue invalide ou vide." });
     }
 
@@ -711,7 +711,9 @@ router.post("/admin/catalog/sync", requireAdmin, async (req, res) => {
         for (const product of catalog) {
             const id = Number(product?.id);
             const name = typeof product?.name === "string" ? product.name.trim() : "";
-            const rawPrice = String(product?.price ?? "").replace(/[^\d.-]/g, "");
+            const rawPrice = String(product?.price ?? "")
+                .replace(/\s/g, "")
+                .replace(/[^\d.-]/g, "");
             const price = Number(rawPrice);
             const rating = Number(product?.rating || 0);
             if (!Number.isSafeInteger(id) || id < 1 || !name || name.length > 200 ||
@@ -723,7 +725,7 @@ router.post("/admin/catalog/sync", requireAdmin, async (req, res) => {
             await db.query(
                 `INSERT INTO products
                  (id, name, description, category, image, back_image, price, rating, stock_on_hand)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 100)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 5)
                  ON CONFLICT (id) DO UPDATE SET
                     name = excluded.name,
                     description = excluded.description,

@@ -91,6 +91,25 @@ if (process.env.DATABASE_URL) {
             )
         `);
         await pool.query(`
+            CREATE TABLE IF NOT EXISTS app_migrations (
+                name TEXT PRIMARY KEY,
+                applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+        await pool.query(`
+            WITH applied AS (
+                INSERT INTO app_migrations (name)
+                VALUES ('seed-unavailable-products-v1')
+                ON CONFLICT (name) DO NOTHING
+                RETURNING name
+            )
+            UPDATE products
+            SET stock_on_hand = GREATEST(stock_on_hand, reserved + 5)
+            WHERE active = TRUE
+              AND stock_on_hand - reserved <= 0
+              AND EXISTS (SELECT 1 FROM applied)
+        `);
+        await pool.query(`
             CREATE TABLE IF NOT EXISTS order_inventory_reservations (
                 order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
                 product_id INTEGER NOT NULL REFERENCES products(id),
@@ -317,6 +336,23 @@ if (process.env.DATABASE_URL) {
                 active INTEGER NOT NULL DEFAULT 1
             )
         `);
+        sqliteDatabase.run(`
+            CREATE TABLE IF NOT EXISTS app_migrations (
+                name TEXT PRIMARY KEY,
+                applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+        sqliteDatabase.run(
+            "INSERT OR IGNORE INTO app_migrations (name) VALUES ('seed-unavailable-products-v1')"
+        );
+        if (sqliteDatabase.getRowsModified() > 0) {
+            sqliteDatabase.run(`
+                UPDATE products
+                SET stock_on_hand = MAX(stock_on_hand, reserved + 5)
+                WHERE active = 1
+                  AND stock_on_hand - reserved <= 0
+            `);
+        }
         sqliteDatabase.run(`
             CREATE TABLE IF NOT EXISTS order_inventory_reservations (
                 order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,

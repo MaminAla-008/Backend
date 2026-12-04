@@ -195,6 +195,29 @@ test("Google login configuration and customer SMS password reset", async () => {
         });
         assert.equal(adminLogin.status, 200);
         const adminToken = (await adminLogin.json()).token;
+        const catalogSync = await post(
+            "/admin/catalog/sync",
+            {
+                products: [{
+                    id: 902,
+                    name: "Test catalogue item",
+                    price: "1 234 000 Ar",
+                    rating: 5
+                }]
+            },
+            adminToken
+        );
+        assert.equal(catalogSync.status, 200);
+        assert.deepEqual(await catalogSync.json(), { synchronized: 1 });
+        const syncedProduct = await db.query(
+            "SELECT price, stock_on_hand FROM products WHERE id = $1",
+            [902]
+        );
+        assert.deepEqual(syncedProduct.rows[0], {
+            price: 1234000,
+            stock_on_hand: 5
+        });
+
         const paidOrderResponse = await post(
             "/orders",
             {
